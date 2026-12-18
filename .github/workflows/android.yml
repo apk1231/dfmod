@@ -76,7 +76,7 @@ jobs:
           set +e
           mkdir -p DeltaForceDroid/out
           cd InjectorApp
-          gradle assembleDebug --no-daemon 2>&1 | tail -80 >> ../build_errors.log
+          gradle assembleDebug --no-daemon 2>&1 | tail -300 >> ../build_errors.log
           APK=$(ls app/build/outputs/apk/debug/*.apk 2>/dev/null | head -1)
           if [ -n "$APK" ]; then
             echo "ok=true" >> "$GITHUB_OUTPUT"

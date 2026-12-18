@@ -5,6 +5,7 @@ import java.io.File;
 import java.io.FileReader;
 import java.io.PrintWriter;
 import java.util.LinkedHashMap;
+import java.util.Map;
 
 /** dfmod.cfg 读写：纯 key=value 文本，native 侧 cfg.cpp 同格式解析 */
 public final class Cfg {
