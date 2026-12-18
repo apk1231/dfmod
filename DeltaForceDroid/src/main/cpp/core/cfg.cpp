@@ -1,6 +1,7 @@
 // dfmod.cfg 热加载：key=value 文本，设置界面改完立刻生效
 #include "df_config.h"
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <sys/stat.h>
 
@@ -88,7 +89,7 @@ void df_cfg_poll() {
         apply(k, v);
     }
     fclose(f);
-    g_cfg.revision++;          // 渲染/逻辑线程看到 revision 变化即应用
+    __atomic_add_fetch(&g_cfg.revision, 1, __ATOMIC_SEQ_CST);   // 渲染/逻辑线程据此刷新
 }
 
 } // namespace df

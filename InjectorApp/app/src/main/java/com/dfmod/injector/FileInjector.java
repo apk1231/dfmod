@@ -10,8 +10,8 @@ import java.io.InputStream;
 /**
  * 文件注入：不动 APK、不重装、不开虚拟机。
  *
- * 1. 找到游戏真实安装目录 /data/app/~~*/com.proxima.dfc-*/lib/arm64
- * 2. 备份 libUE4.so -> libUE4.so.dfmod.bak
+ * 1. 找到游戏真实安装目录（/data/app 下的 com.proxima.dfc 的 lib/arm64）
+ * 2. 备份 libUE4.so 为 libUE4.so.dfmod.bak
  * 3. 把 libdfmod.so 放进同一个 lib 目录（加载器搜索路径天然包含）
  * 4. 用 ElfInjector 给 libUE4.so 原地加一条 DT_NEEDED libdfmod.so
  * 5. 修权限/属主/SELinux 标签，游戏从桌面正常启动即被注入
@@ -27,7 +27,7 @@ public final class FileInjector {
 
     private FileInjector() {}
 
-    /** 游戏的 native lib 目录，如 /data/app/~~xYz/com.proxima.dfc-aBc/lib/arm64 */
+    /** 游戏的 native lib 目录（/data/app 下 com.proxima.dfc 的 lib/arm64） */
     public static String findGameLibDir() {
         String r = RootShell.exec(
                 "ls -d /data/app/*/com.proxima.dfc*/lib/arm64 2>/dev/null"
