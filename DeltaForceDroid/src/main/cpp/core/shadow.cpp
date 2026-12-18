@@ -2,6 +2,8 @@
 #include "memscan.h"
 #include "sys.h"
 #include <android/log.h>
+#include <fcntl.h>
+#include <sys/mman.h>
 
 #define LOGS(...) __android_log_print(ANDROID_LOG_INFO, "dfmod/shadow", __VA_ARGS__)
 

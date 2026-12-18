@@ -1,5 +1,6 @@
 #include "antidetect.h"
 #include "df_config.h"
+#include "elfmod.h"
 #include "hook.h"
 #include "memscan.h"
 #include "shadow.h"
@@ -11,6 +12,7 @@
 #include <signal.h>
 #include <stdarg.h>
 #include <fcntl.h>
+#include <sys/mman.h>
 #include <unistd.h>
 #include <sys/ptrace.h>
 #include <sys/syscall.h>
@@ -369,9 +371,8 @@ void env_scrub() {
     scrub_self_strings();
     // 3. 从 linker 链表摘除
     if (g_detect.hideSolist) solist_unlink_self();
-    // 4. 清环境变量
-    extern char** environ;
-    for (char** e = environ; *e; ++e) {
+    // 4. 清环境变量（bionic 的 ::environ，<unistd.h> 已声明）
+    for (char** e = ::environ; *e; ++e) {
         if (!__builtin_strncmp(*e, "LD_PRELOAD", 10) ||
             !__builtin_strncmp(*e, "FRIDA", 5) ||
             !__builtin_strncmp(*e, "XPOSED", 6)) {

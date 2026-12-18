@@ -6,10 +6,15 @@
 #include <elf.h>
 #include <link.h>
 #include <signal.h>
+#include <sys/mman.h>
 #include <sys/ucontext.h>
 #include <unistd.h>
-#include <sys/ioctl.h>
 #include <linux/perf_event.h>
+#ifndef HW_BREAKPOINT_W
+#define HW_BREAKPOINT_W 1u   /* uapi 头缺失时的兜底定义 */
+#define HW_BREAKPOINT_R 2u
+#define HW_BREAKPOINT_X 4u
+#endif
 
 #define LOG(...) __android_log_print(ANDROID_LOG_INFO, "dfmod", __VA_ARGS__)
 

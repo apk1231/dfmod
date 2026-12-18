@@ -1,9 +1,11 @@
 #include "elfmod.h"
+#include "hook.h"
 #include "memscan.h"
 #include "sys.h"
 #include <android/log.h>
 #include <dlfcn.h>
 #include <elf.h>
+#include <sys/mman.h>
 
 #define LOGT(...) __android_log_print(ANDROID_LOG_INFO, "dfmod/elf", __VA_ARGS__)
 
