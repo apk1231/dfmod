@@ -35,15 +35,8 @@ jobs:
         id: ndk
         run: echo "path=$(ls -d $ANDROID_HOME/ndk/* | sort -V | tail -1)" >> "$GITHUB_OUTPUT"
 
-      # 免重装注入的虚拟引擎：clone asLody/VirtualApp 到 InjectorApp/va，
-      # 用我们自己的现代 gradle 文件替换它 2019 年的那份。
-      - name: Fetch VirtualApp engine
-        run: |
-          git clone --depth 1 https://github.com/asLody/VirtualApp.git InjectorApp/va
-          cp InjectorApp/ci/va-lib.gradle InjectorApp/va/lib/build.gradle
-          # AGP 8 不再接受 manifest 里的 package= 属性（namespace 已在 build.gradle）
-          sed -i 's/ package="[^"]*"//' InjectorApp/va/lib/src/main/AndroidManifest.xml
-          ls InjectorApp/va/lib/src/main
+      # 主模式 = 文件注入（su 写游戏 lib 目录 + DT_NEEDED 原地补丁），
+      # 不再拉 VA 虚拟引擎，构建链零外部依赖，最快出包。
 
       # Compile every translation unit separately so ALL errors land in the
       # log (not just the first file that breaks), then link.
@@ -55,7 +48,7 @@ jobs:
           CXX="$NDKP/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang++"
           cd DeltaForceDroid
           mkdir -p out obj
-          : > ../build_errors.log
+          touch ../build_errors.log     # 不存在就建，存在则保留已有内容
           rc=0
           for f in $(find src/main/cpp -name '*.cpp' | sort); do
             o="obj/$(echo "$f" | tr '/' '_').o"

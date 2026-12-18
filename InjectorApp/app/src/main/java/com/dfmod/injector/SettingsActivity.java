@@ -83,8 +83,17 @@ public class SettingsActivity extends Activity {
         addSwitch(root, "misc.infiniteAmmo", "无限弹药");
 
         Button save = new Button(this);
-        save.setText("保存并立即生效");
-        save.setOnClickListener(v -> { Cfg.save(cfgFile, bools, sliders); finish(); });
+        save.setText("保存并推送到游戏（实时生效）");
+        save.setOnClickListener(v -> {
+            Cfg.save(cfgFile, bools, sliders);
+            // 免 root 优先：所有文件权限直接写游戏外部 files 目录
+            boolean ok = AllFilesAccess.granted() && AllFilesAccess.pushCfg(this);
+            if (!ok) ok = FileInjector.writeCfg(this);   // 退到 root 通道
+            android.widget.Toast.makeText(this,
+                    ok ? "已推送，游戏内 1 秒内生效" : "已保存本地（未推送：先授权所有文件）",
+                    android.widget.Toast.LENGTH_LONG).show();
+            finish();
+        });
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.topMargin = pad * 2;

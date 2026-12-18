@@ -37,13 +37,6 @@ android {
     }
 }
 
-val vaModule = findProject(":va")
-
 dependencies {
-    // 免重装注入：VA 虚拟引擎（CI clone 到 va/ 后自动挂上）
-    if (vaModule != null) {
-        implementation(project(":va"))
-    }
-    // Android 12+ 隐藏 API 豁免（VA 引擎需要框架内部方法）
-    implementation("org.lsposed.hiddenapibypass:hiddenapibypass:4.3")
+    // 零第三方依赖：文件注入走 su shell + 自实现 ELF 补丁，不引任何库
 }

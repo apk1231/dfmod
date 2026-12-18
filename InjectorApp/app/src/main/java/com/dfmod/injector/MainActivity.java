@@ -52,17 +52,54 @@ public class MainActivity extends Activity {
         status.setPadding(0, pad, 0, pad);
         root.addView(status);
 
-        addBtn(root, "1. 查找并添加游戏到虚拟空间", v -> addGame());
-        addBtn(root, "2. 启动游戏（自动注入模块）", v -> launchGame());
-        addBtn(root, "参数设置（游戏内实时生效）", v ->
-                startActivity(new Intent(this, SettingsActivity.class)));
-        addBtn(root, "请求悬浮窗权限（游戏内菜单用）", v -> askOverlay());
-        addBtn(root, "备用：重打包安装模式", v -> {
-            Toast.makeText(this, "走旧的 SAF 选 APK 重打包流程", Toast.LENGTH_SHORT).show();
-            startActivity(new Intent(this, RepackActivity.class));
+        addBtn(root, "① 授权所有文件管理权限（免 root 直接访问）", v -> {
+            if (AllFilesAccess.granted()) {
+                Toast.makeText(this, "已授权", Toast.LENGTH_SHORT).show();
+            } else {
+                AllFilesAccess.request(this);
+            }
         });
+        addBtn(root, "② 检测游戏数据目录（直接访问测试）", v -> {
+            if (!AllFilesAccess.granted()) {
+                status.setText("先做第①步授权");
+                return;
+            }
+            status.setText(AllFilesAccess.listGameDir());
+        });
+        addBtn(root, "②b 浏览游戏数据目录（读/看/替换文件）", v ->
+                startActivity(new Intent(this, GameFilesActivity.class)));
+        addBtn(root, "③ 文件注入（需要 root，一次授权）", v -> doFileInject());
+        addBtn(root, "④ 推送参数到游戏（免 root，实时生效）", v -> {
+            boolean ok = AllFilesAccess.pushCfg(this);
+            Toast.makeText(this, ok ? "已推送到游戏外部 files 目录" : "推送失败（先做①②）",
+                    Toast.LENGTH_SHORT).show();
+        });
+        addBtn(root, "⑤ 参数设置", v -> startActivity(new Intent(this, SettingsActivity.class)));
+        addBtn(root, "还原（删除注入，恢复原 libUE4.so）", v -> {
+            String err = FileInjector.restore();
+            Toast.makeText(this, err == null ? "已还原" : err, Toast.LENGTH_SHORT).show();
+            refresh();
+        });
+        addBtn(root, "备用：重打包安装", v ->
+                startActivity(new Intent(this, RepackActivity.class)));
 
         setContentView(root);
+    }
+
+    /** 核心：把 libdfmod.so 写进游戏 lib 目录 + 给 libUE4.so 加 DT_NEEDED */
+    private void doFileInject() {
+        status.setText("正在注入……（首次要等 su 授权弹窗）");
+        new Thread(() -> {
+            String err = FileInjector.inject(this);
+            runOnUiThread(() -> {
+                if (err == null) {
+                    status.setText("注入完成。\n从桌面正常启动游戏即可，游戏数据、更新、登录全不受影响。\n"
+                            + "改参数：参数设置 → 推送参数到游戏");
+                } else {
+                    status.setText("注入失败: " + err);
+                }
+            });
+        }, "dfmod-fileinj").start();
     }
 
     @Override
@@ -73,13 +110,17 @@ public class MainActivity extends Activity {
 
     private void refresh() {
         StringBuilder sb = new StringBuilder();
-        sb.append("虚拟引擎: ").append(Va.installedCount() >= 0 ? "已加载" : "未加载").append('\n');
-        sb.append("虚拟空间内应用数: ").append(Va.installedCount()).append('\n');
-        if (gamePkg != null) {
-            sb.append("目标游戏: ").append(gamePkg).append('\n');
-            sb.append("已加入虚拟空间: ").append(Va.installed(gamePkg) ? "是" : "否");
+        sb.append("所有文件权限: ").append(AllFilesAccess.granted() ? "已授权 ✓" : "未授权").append('\n');
+        sb.append("游戏外部数据目录: ").append(
+                AllFilesAccess.gameExtDirExists() ? "可直接访问 ✓" : "未找到/未授权").append('\n');
+        boolean root = RootShell.hasRoot();
+        sb.append("root: ").append(root ? "已授权 ✓" : "无（免 root 模式）").append('\n');
+        if (root) {
+            String dir = FileInjector.findGameLibDir();
+            sb.append("游戏安装目录: ").append(dir == null ? "未找到" : dir).append('\n');
+            sb.append("注入状态: ").append(FileInjector.injected() ? "已注入 ✓" : "未注入");
         } else {
-            sb.append("目标游戏: 未找到，点上面第 1 步");
+            sb.append("代码注入: 需要 root 或重打包（免 root 只能改游戏外部数据）");
         }
         status.setText(sb.toString());
     }

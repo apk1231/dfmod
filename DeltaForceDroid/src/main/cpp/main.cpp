@@ -10,6 +10,7 @@
 #include <jni.h>
 #include <pthread.h>
 #include <unistd.h>
+#include <atomic>
 
 #define LOG(...) __android_log_print(ANDROID_LOG_INFO, "dfmod", __VA_ARGS__)
 
@@ -99,12 +100,23 @@ static void* init_thread(void*) {
 } // namespace df
 
 /* =======================================================================
- *  入口：JNI_OnLoad
- *  加载方式见 loader/README.md：
- *    A. 重打包注入（把 libdfmod.so 塞进 APK，在 libUE4.so 的 DT_NEEDED
- *       前面加一项，或 patch libUE4.so 的 JNI_OnLoad 链）
- *    B. VirtualApp 容器（免 root 多开框架里加载）
+ *  入口
+ *  A. 文件注入（主用）：libUE4.so 的 DT_NEEDED 里多了 libdfmod.so。
+ *     注意：linker 只会对"被 Java 直接 load 的那个库"调 JNI_OnLoad，
+ *     对 DT_NEEDED 带进来的依赖不调 —— 所以这条路必须靠 constructor 自启。
+ *  B. 重打包 / 容器：System.loadLibrary 走 JNI_OnLoad。
  * ======================================================================= */
+
+static std::atomic<bool> g_started{false};
+
+static void df_start(JavaVM* vm) {
+    bool expect = false;
+    if (!g_started.compare_exchange_strong(expect, true)) return;  // 幂等
+    if (vm) df::menu_boot(vm);
+    pthread_t t;
+    pthread_create(&t, nullptr, df::init_thread, nullptr);
+    pthread_detach(t);
+}
 
 extern "C" __attribute__((visibility("default")))
 jint JNI_OnLoad(JavaVM* vm, void*) {
@@ -113,20 +125,17 @@ jint JNI_OnLoad(JavaVM* vm, void*) {
         return JNI_ERR;
 
     LOG("JNI_OnLoad, tid=%d", (int)df::sys_gettid());
-
-    // 缓存 JavaVM：悬浮菜单线程要 attach 上来调 Java（免重装 = 同进程加载）
-    df::menu_boot(vm);
-
-    pthread_t t;
-    pthread_create(&t, nullptr, df::init_thread, nullptr);
-    pthread_detach(t);
-
+    df_start(vm);
     return JNI_VERSION_1_6;
 }
 
-/* 备用入口：如果走 dlopen 注入（无 JNI 环境），用 constructor */
+/* 文件注入的真实入口：dlopen 时自动执行 */
 extern "C" __attribute__((constructor))
 void dfmod_ctor() {
-    // JNI_OnLoad 优先；constructor 只在非 APK 注入场景触发
-    // 这里不做重复初始化，靠 init_thread 里的幂等检查
+    JavaVM* vm = nullptr;
+    jsize n = 0;
+    // 游戏进程里 VM 早就存在，直接取；取不到（纯 native 注入）也要跑
+    if (JNI_GetCreatedJavaVMs(&vm, 1, &n) != JNI_OK || n < 1) vm = nullptr;
+    LOG("dfmod_ctor, vm=%p", (void*)vm);
+    df_start(vm);
 }

@@ -46,7 +46,29 @@ void df_cfg_set_path(const char* path) {
     df_cfg_poll();
 }
 
+/* 文件注入模式下模块跑在游戏进程里，没有 Java 桥告诉它路径：
+   按候选顺序探测（注入器会把 dfmod.cfg 写进游戏自己的 files 目录）。 */
+static const char* kCandidates[] = {
+    "/data/data/" DF_PKG "/files/dfmod.cfg",
+    "/data/user/0/" DF_PKG "/files/dfmod.cfg",
+    "/sdcard/Android/data/" DF_PKG "/files/dfmod.cfg",
+    "/storage/emulated/0/Android/data/" DF_PKG "/files/dfmod.cfg",
+};
+
+static void pick_path() {
+    struct stat st;
+    if (g_cfgPath[0] && stat(g_cfgPath, &st) == 0) return;   // 显式路径可用
+    for (const char* p : kCandidates) {
+        if (stat(p, &st) == 0) {
+            __builtin_strncpy(g_cfgPath, p, sizeof(g_cfgPath) - 1);
+            g_lastMtime = -1;
+            return;
+        }
+    }
+}
+
 void df_cfg_poll() {
+    pick_path();
     if (!g_cfgPath[0]) return;
     struct stat st;
     if (stat(g_cfgPath, &st) != 0) return;
