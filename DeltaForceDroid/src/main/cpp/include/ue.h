@@ -37,8 +37,8 @@ struct EntityView {
     bool     isPlayer;
     float    distance;      // 米（除以 100）
     // 屏幕投影（工作线程算好，渲染线程直接用）
-    Vec2     scr[9];
-    bool     scrValid[9];
+    Vec2     scr[16];
+    bool     scrValid[16];
     Vec2     boxMin, boxMax;
     bool     boxValid;
     float    headScreenRadius;
@@ -50,6 +50,7 @@ struct LocalView {
     Vec3     camPos;
     Rot3     camRot;
     float    fov;
+    int      teamId;
     bool     valid;
     // 武器状态（压枪用）
     float    lastShotTime;

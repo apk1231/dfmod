@@ -1,4 +1,4 @@
-#include "features.h"
+#include "df_features.h"
 #include "hook.h"
 #include "memscan.h"
 #include "sys.h"
@@ -94,7 +94,7 @@ Vec2 solve_delta(FrameData* f, const EntityView& e, int bone) {
 }
 
 /* 把旋转增量写进 PlayerController 的 ControlRotation（UE4 移动端通用路径） */
-void apply_rotation(FrameData* f, Vec2 d) {
+void apply_rotation_impl(FrameData* f, Vec2 d) {
     if (!f->local.controller) return;
     uintptr_t pc = f->local.controller;
     uintptr_t rotAddr = pc + g_off.PC_PlayerControlRotation;
@@ -109,6 +109,8 @@ void apply_rotation(FrameData* f, Vec2 d) {
 }
 
 } // namespace
+
+void apply_rotation(FrameData* f, Vec2 d) { apply_rotation_impl(f, d); }
 
 float g_vk_extent_w();
 float g_vk_extent_h();
@@ -138,7 +140,7 @@ void aimbot_tick(FrameData* f) {
     if (__builtin_fabsf(d.y) < g_cfg.aim.deadzone * 0.01f) d.y = 0;
 
     g_delta = d;
-    apply_rotation(f, d);
+    apply_rotation_impl(f, d);
 }
 
 /* 压枪的每帧补偿在 recoil.cpp 里实现（recoil_tick） */

@@ -163,7 +163,7 @@ public final class Injector {
                     continue;   // 剔除旧签名
 
                 int[] dt = toDate(e.getTime());
-                long ext = 0o644 << 16;
+                long ext = 0644L << 16;
 
                 if (name.equals(mainSo)) {
                     // 注入后的主 so
@@ -204,7 +204,7 @@ public final class Injector {
             }
 
             if (!mainDone)
-                w.addStored("lib/arm64-v8a/" + DEP_NAME, modSo, null, 0o644 << 16,
+                w.addStored("lib/arm64-v8a/" + DEP_NAME, modSo, null, 0644L << 16,
                         ZipAlignWriter.ALIGN_SO);
         }
     }

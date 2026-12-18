@@ -12,6 +12,8 @@
 
 #define DF_API __attribute__((always_inline)) static inline __attribute__((visibility("hidden")))
 
+namespace df {
+
 DF_API long svc6(long n, long a0, long a1, long a2, long a3, long a4, long a5) {
     register long x8 __asm__("x8") = n;
     register long x0 __asm__("x0") = a0;
@@ -101,3 +103,5 @@ DF_API int sys_gettid() { return (int)svc0(__NR_df_gettid); }
 
 /* 返回负 errno 的调用统一转成正 errno */
 DF_API int sys_err(long r) { return (r < 0 && r > -4096) ? (int)-r : 0; }
+
+} // namespace df

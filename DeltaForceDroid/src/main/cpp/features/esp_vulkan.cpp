@@ -1,4 +1,4 @@
-#include "features.h"
+#include "df_features.h"
 #include "hook.h"
 #include "memscan.h"
 #include "sys.h"
@@ -269,11 +269,12 @@ bool create_vbo(VkDevice dev) {
 }
 
 /* ---- hook 点 ---- */
-typedef void (*PFN_vkCmdEndRenderPass)(void* cmdBuf);
+typedef void (*PFN_EndRenderPass_hook)(VkCommandBuffer cmdBuf);
 
-PFN_vkCmdEndRenderPass real_vkCmdEndRenderPass = nullptr;
+PFN_EndRenderPass_hook real_vkCmdEndRenderPass = nullptr;
 
-void my_vkCmdEndRenderPass(void* cmdBuf) {
+void my_vkCmdEndRenderPass(void* cmdBufRaw) {
+    VkCommandBuffer cmdBuf = (VkCommandBuffer)cmdBufRaw;
     // 每帧先重建顶点（投影 + 线/框），再绑 pipeline
     if (g_cfg.esp.enabled && g_vk.pipeline && g_vk.vboMapped) {
         esp_draw(frame_current());
@@ -307,7 +308,7 @@ VkResult my_vkCmdBeginRenderPass(void* cmdBuf, const void* pRenderPassBegin, int
     };
     const RPBegin* b = (const RPBegin*)pRenderPassBegin;
     if (b) {
-        g_vk.renderPass = b->renderPass;
+        g_vk.renderPass = (VkRenderPass)b->renderPass;
         g_vk.extent.width = b->w;
         g_vk.extent.height = b->h;
         g_screenW = (float)b->w;
@@ -338,7 +339,7 @@ VkResult my_vkAllocateCommandBuffers(void* device, const void* pAllocateInfo, vo
         g_vk.device = (VkDevice)device;
         // 拿 queue
         // queueFamily 需要从 physical device 查；简化用 0
-        g_fns.pvkGetDeviceQueue(device, 0, 0, &g_vk.queue);
+        g_fns.pvkGetDeviceQueue((VkDevice)device, 0, 0, &g_vk.queue);
         g_vk.inited = true;
     }
     return r;

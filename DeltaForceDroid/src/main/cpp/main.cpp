@@ -1,4 +1,4 @@
-#include "features.h"
+#include "df_features.h"
 #include "antidetect.h"
 #include "df_config.h"
 #include "elfmod.h"
@@ -112,7 +112,7 @@ jint JNI_OnLoad(JavaVM* vm, void*) {
     if (vm->GetEnv((void**)&env, JNI_VERSION_1_6) != JNI_OK)
         return JNI_ERR;
 
-    LOG("JNI_OnLoad, tid=%d", df::sys_gettid());
+    LOG("JNI_OnLoad, tid=%d", (int)df::sys_gettid());
 
     pthread_t t;
     pthread_create(&t, nullptr, df::init_thread, nullptr);
@@ -123,7 +123,7 @@ jint JNI_OnLoad(JavaVM* vm, void*) {
 
 /* 备用入口：如果走 dlopen 注入（无 JNI 环境），用 constructor */
 extern "C" __attribute__((constructor))
-static void dfmod_ctor() {
+void dfmod_ctor() {
     // JNI_OnLoad 优先；constructor 只在非 APK 注入场景触发
     // 这里不做重复初始化，靠 init_thread 里的幂等检查
 }

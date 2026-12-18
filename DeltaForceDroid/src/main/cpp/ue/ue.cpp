@@ -172,6 +172,8 @@ static bool enum_actors(FrameData* f) {
     LocalView& lv = f->local;
     lv.controller = pc;
     lv.pawn = pawn;
+    lv.teamId = pawn ? read_i32(pawn + g_off.Actor_TeamId)
+                     : (pc ? read_i32(pc + g_off.Actor_TeamId) : 0);
     if (pcm) {
         uintptr_t pov = pcm + g_off.Cam_POV;
         mem_read(pov + g_off.Cam_POV_Location, lv.camPos);
