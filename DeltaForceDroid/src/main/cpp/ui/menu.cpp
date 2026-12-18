@@ -3,6 +3,7 @@
 #include "memscan.h"
 #include <android/log.h>
 #include <jni.h>
+#include <pthread.h>
 
 #define LOGM2(...) __android_log_print(ANDROID_LOG_INFO, "dfmod/menu", __VA_ARGS__)
 
@@ -119,6 +120,107 @@ void menu_init(void* activity) {
     (void)activity;
     LOGM2("menu bridge ready");
 }
+
+/* =======================================================================
+ *  悬浮菜单自举：等游戏 Activity 出现，反射拿 ActivityThread.mActivities，
+ *  把第一个 Activity 交给 Java 侧 com.dfmod.Menu.show()。
+ *  免重装 = 同进程，所以游戏自己的 WindowManager 直接能加 overlay。
+ * ======================================================================= */
+
+static JavaVM* g_vm = nullptr;
+static volatile int g_menu_shown = 0;
+
+static jobject find_top_activity(JNIEnv* env) {
+    jclass at = env->FindClass("android/app/ActivityThread");
+    if (!at) { env->ExceptionClear(); return nullptr; }
+    jmethodID cur = env->GetStaticMethodID(at, "currentActivityThread", "()Landroid/app/ActivityThread;");
+    if (!cur) { env->ExceptionClear(); return nullptr; }
+    jobject thread = env->CallStaticObjectMethod(at, cur);
+    if (!thread) { env->ExceptionClear(); return nullptr; }
+
+    jfieldID fa = env->GetFieldID(at, "mActivities", "Landroid/util/ArrayMap;");
+    if (!fa) { env->ExceptionClear(); return nullptr; }
+    jobject map = env->GetObjectField(thread, fa);
+    if (!map) { env->ExceptionClear(); return nullptr; }
+
+    jclass am = env->GetObjectClass(map);
+    jmethodID vals = env->GetMethodID(am, "values", "()Ljava/util/Collection;");
+    jobject coll = vals ? env->CallObjectMethod(map, vals) : nullptr;
+    if (!coll) { env->ExceptionClear(); return nullptr; }
+
+    jclass cl = env->GetObjectClass(coll);
+    jmethodID toArray = env->GetMethodID(cl, "toArray", "()[Ljava/lang/Object;");
+    jobjectArray arr = toArray ? (jobjectArray)env->CallObjectMethod(coll, toArray) : nullptr;
+    if (!arr) { env->ExceptionClear(); return nullptr; }
+
+    jsize n = env->GetArrayLength(arr);
+    for (jsize i = 0; i < n; ++i) {
+        jobject rec = env->GetObjectArrayElement(arr, i);
+        if (!rec) continue;
+        jclass rc = env->GetObjectClass(rec);
+        jfieldID af = env->GetFieldID(rc, "activity", "Landroid/app/Activity;");
+        if (!af) { env->ExceptionClear(); env->DeleteLocalRef(rec); continue; }
+        jobject act = env->GetObjectField(rec, af);
+        env->DeleteLocalRef(rec);
+        if (act) return act;   // 局部引用交给调用方
+    }
+    return nullptr;
+}
+
+static void* menu_thread(void*) {
+    JNIEnv* env = nullptr;
+    if (g_vm->AttachCurrentThread(&env, nullptr) != JNI_OK) return nullptr;
+
+    jobject act = nullptr;
+    for (int i = 0; i < 240 && !act; ++i) {   // 最多等 2 分钟
+        act = find_top_activity(env);
+        if (!act) { sleep_ms(500); continue; }
+    }
+    if (!act) { LOGM2("没抓到 Activity，菜单不弹"); g_vm->DetachCurrentThread(); return nullptr; }
+
+    // Menu 类定位：
+    //   容器模式（免重装）：进程是注入器自己的，FindClass 直接命中
+    //   重打包模式：Menu 打进游戏 APK，同样直接命中
+    jclass menu = env->FindClass("com/dfmod/Menu");
+    if (!menu) {
+        env->ExceptionClear();
+        // 兜底：用当前 Application 的 ClassLoader 找
+        jclass at = env->FindClass("android/app/ActivityThread");
+        jmethodID cur = at ? env->GetStaticMethodID(at, "currentApplication",
+                "()Landroid/app/Application;") : nullptr;
+        jobject app = (at && cur) ? env->CallStaticObjectMethod(at, cur) : nullptr;
+        if (app && !env->ExceptionCheck()) {
+            jclass ctx = env->FindClass("android/content/Context");
+            jmethodID gl = ctx ? env->GetMethodID(ctx, "getClassLoader",
+                    "()Ljava/lang/ClassLoader;") : nullptr;
+            jobject cl = gl ? env->CallObjectMethod(app, gl) : nullptr;
+            if (cl && !env->ExceptionCheck()) {
+                jclass ccl = env->FindClass("java/lang/ClassLoader");
+                jmethodID lc = ccl ? env->GetMethodID(ccl, "loadClass",
+                        "(Ljava/lang/String;)Ljava/lang/Class;") : nullptr;
+                jstring name = env->NewStringUTF("com.dfmod.Menu");
+                if (lc && name) menu = (jclass)env->CallObjectMethod(cl, lc, name);
+            }
+        }
+        env->ExceptionClear();
+    }
+    if (!menu) LOGM2("com.dfmod.Menu 不在 classpath");
+    else {
+        jmethodID show = env->GetStaticMethodID(menu, "show", "(Landroid/app/Activity;)V");
+        if (show) { env->CallStaticVoidMethod(menu, show, act); g_menu_shown = 1; LOGM2("菜单已挂载"); }
+        else env->ExceptionClear();
+    }
+    g_vm->DetachCurrentThread();
+    return nullptr;
+}
+
+void menu_boot(void* vm) {
+    g_vm = (JavaVM*)vm;
+    pthread_t t;
+    if (pthread_create(&t, nullptr, menu_thread, nullptr) == 0) pthread_detach(t);
+}
+
+int menu_is_shown() { return g_menu_shown; }
 
 void menu_toggle() {
     g_cfg.masterEnabled = !g_cfg.masterEnabled;

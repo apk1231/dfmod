@@ -1,6 +1,8 @@
 {
   global:
     JNI_OnLoad;
+    Java_com_dfmod_Menu_*;
+    Java_com_dfmod_injector_DfBridge_*;
   local:
     *;
 };

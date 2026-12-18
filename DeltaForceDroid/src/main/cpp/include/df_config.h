@@ -189,6 +189,10 @@ struct Config {
 
 extern Config g_cfg;
 
+/* ---- 配置热加载（core/cfg.cpp）：设置界面改 dfmod.cfg 后立刻生效 ---- */
+void df_cfg_set_path(const char* path);
+void df_cfg_poll();
+
 /* ---- 反检测层开关 ---- */
 struct DetectCfg {
     bool hideMaps        = true;   // /proc/self/maps 过滤

@@ -1,236 +1,144 @@
 package com.dfmod.injector;
 
+import android.Manifest;
 import android.app.Activity;
 import android.content.Intent;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageManager;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
+import android.provider.Settings;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.Button;
-import android.widget.ProgressBar;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import java.io.File;
-import java.io.FileOutputStream;
-import java.io.InputStream;
-import java.io.OutputStream;
-import java.util.List;
 
 /**
- * 主界面：SAF 选 APK/目录 → 注入 → 安装。
- *
- * 文件直读：ACTION_OPEN_DOCUMENT 选单个 APK；
- * ACTION_OPEN_DOCUMENT_TREE 选目录后自动列出里面所有 .apk 让用户挑。
- * 两者都不需要存储权限。
+ * 免重装注入主界面：
+ *   1. 从已安装应用里找三角洲行动（不重装、不动原包）
+ *   2. 一键装进虚拟空间（VA 引擎把游戏跑在本 App 的虚拟进程里）
+ *   3. 启动时 DfApp 在虚拟进程里直接 System.loadLibrary("dfmod")
+ *      —— 模块先于 libUE4.so 存在，游戏一加载主模块就被接管
  */
 public class MainActivity extends Activity {
 
-    private static final int REQ_APK = 1;
-    private static final int REQ_DIR = 2;
-    private static final int REQ_SO = 3;
-
-    private TextView tvTarget;
-    private TextView tvLog;
-    private ProgressBar progress;
-    private Button btnRun;
-    private Button btnInstall;
-
-    private Uri pickedApk;
-    private File product;
-    private final Handler ui = new Handler(Looper.getMainLooper());
-    private final StringBuilder log = new StringBuilder();
+    private static final String[] GAME_HINTS = {"proxima", "delta", "dfc", "garena", "tencent"};
+    private TextView status;
+    private String gamePkg;
+    private String gameApk;
 
     @Override
-    protected void onCreate(Bundle b) {
-        super.onCreate(b);
-        setContentView(R.layout.activity_main);
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(0xFF141414);
+        int pad = (int) (16 * getResources().getDisplayMetrics().density);
+        root.setPadding(pad, pad, pad, pad);
 
-        tvTarget = findViewById(R.id.tvTarget);
-        tvLog = findViewById(R.id.tvLog);
-        progress = findViewById(R.id.progress);
-        btnRun = findViewById(R.id.btnRun);
-        btnInstall = findViewById(R.id.btnInstall);
+        TextView title = new TextView(this);
+        title.setText("DFMod 免重装注入器");
+        title.setTextColor(0xFFFFFFFF);
+        title.setTextSize(22);
+        root.addView(title);
 
-        findViewById(R.id.btnPickFile).setOnClickListener(v -> pickFile());
-        findViewById(R.id.btnPickDir).setOnClickListener(v -> pickDir());
-        findViewById(R.id.btnPickSo).setOnClickListener(v -> pickSo());
-        btnRun.setOnClickListener(v -> run());
-        btnInstall.setOnClickListener(v -> install());
+        status = new TextView(this);
+        status.setTextColor(0xFF7ECBFF);
+        status.setPadding(0, pad, 0, pad);
+        root.addView(status);
 
-        // 从文件管理器"分享/打开"进来
-        Intent in = getIntent();
-        if (in != null && in.getData() != null
-                && Intent.ACTION_VIEW.equals(in.getAction())) {
-            setTarget(in.getData());
-        }
-        logLine("就绪。内置模块: " + moduleSoInfo());
-    }
-
-    // ==================================================================
-    //  SAF
-    // ==================================================================
-    private void pickFile() {
-        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-        i.addCategory(Intent.CATEGORY_OPENABLE);
-        i.setType("application/vnd.android.package-archive");
-        i.addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
-        startActivityForResult(i, REQ_APK);
-    }
-
-    private void pickDir() {
-        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
-        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
-                | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
-        startActivityForResult(i, REQ_DIR);
-    }
-
-    private void pickSo() {
-        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-        i.addCategory(Intent.CATEGORY_OPENABLE);
-        i.setType("*/*");
-        startActivityForResult(i, REQ_SO);
-    }
-
-    @Override
-    protected void onActivityResult(int req, int res, Intent data) {
-        super.onActivityResult(req, res, data);
-        if (res != RESULT_OK || data == null || data.getData() == null) return;
-
-        if (req == REQ_APK) {
-            setTarget(data.getData());
-        } else if (req == REQ_DIR) {
-            List<Uri> apks = Injector.listApks(this, data.getData());
-            if (apks.isEmpty()) {
-                toast("目录里没有 .apk");
-                return;
-            }
-            String[] names = new String[apks.size()];
-            for (int i = 0; i < apks.size(); i++) {
-                names[i] = lastSeg(apks.get(i));
-            }
-            new android.app.AlertDialog.Builder(this)
-                    .setTitle("选择 APK")
-                    .setItems(names, (d, w) -> setTarget(apks.get(w)))
-                    .show();
-        } else if (req == REQ_SO) {
-            saveModuleSo(data.getData());
-        }
-    }
-
-    private void setTarget(Uri uri) {
-        pickedApk = uri;
-        try {
-            getContentResolver().takePersistableUriPermission(uri,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        } catch (Exception ignore) {}
-        tvTarget.setText("目标: " + lastSeg(uri));
-        btnRun.setEnabled(true);
-    }
-
-    private void saveModuleSo(Uri uri) {
-        try (InputStream in = getContentResolver().openInputStream(uri);
-             OutputStream os = new FileOutputStream(new File(getFilesDir(), "libdfmod.so"))) {
-            byte[] buf = new byte[1 << 16];
-            int n;
-            while ((n = in.read(buf)) > 0) os.write(buf, 0, n);
-            toast("模块已替换: " + moduleSoInfo());
-            logLine("模块 so 已更新");
-        } catch (Exception e) {
-            toast("保存失败: " + e.getMessage());
-        }
-    }
-
-    private String moduleSoInfo() {
-        try (InputStream in = getAssets().open("libdfmod.so")) {
-            long size = in.available();
-            File user = new File(getFilesDir(), "libdfmod.so");
-            if (user.isFile()) size = user.length();
-            return String.format("%,d 字节%s", size, user.isFile() ? " (用户替换)" : " (内置)");
-        } catch (Exception e) {
-            return "未找到（先在模块工程跑 tools/build.sh）";
-        }
-    }
-
-    // ==================================================================
-    //  注入 + 安装
-    // ==================================================================
-    private void run() {
-        if (pickedApk == null) return;
-        if (!Installer.canInstall(this)) {
-            Installer.requestPermission(this);
-            return;
-        }
-        progress.setVisibility(View.VISIBLE);
-        btnRun.setEnabled(false);
-        logLine("── 开始注入 ──");
-
-        new Thread(() -> {
-            try {
-                product = Injector.run(this, pickedApk, (fmt, args) ->
-                        logLine(String.format(java.util.Locale.ROOT, fmt, args)));
-                ui.post(() -> {
-                    progress.setVisibility(View.GONE);
-                    btnRun.setEnabled(true);
-                    btnInstall.setEnabled(true);
-                    logLine("── 注入完成，可以安装 ──");
-                    install();
-                });
-            } catch (Exception e) {
-                ui.post(() -> {
-                    progress.setVisibility(View.GONE);
-                    btnRun.setEnabled(true);
-                    logLine("✗ 失败: " + e);
-                });
-            }
-        }, "injector").start();
-    }
-
-    private void install() {
-        if (product == null || !product.isFile()) return;
-        if (!Installer.canInstall(this)) {
-            Installer.requestPermission(this);
-            return;
-        }
-        try {
-            Installer.install(this, product);
-            logLine("已提交系统安装器，请在弹窗里确认");
-        } catch (Exception e) {
-            logLine("PackageInstaller 失败(" + e.getMessage() + ")，改用 ACTION_VIEW");
-            Installer.installViaIntent(this, product);
-        }
-    }
-
-    // ==================================================================
-    //  安装结果回调
-    // ==================================================================
-    @Override
-    protected void onNewIntent(Intent i) {
-        super.onNewIntent(i);
-        if (i != null && i.getData() != null
-                && Intent.ACTION_VIEW.equals(i.getAction())) {
-            setTarget(i.getData());
-        }
-    }
-
-    // ==================================================================
-    //  日志
-    // ==================================================================
-    private void logLine(String s) {
-        ui.post(() -> {
-            log.append(s).append('\n');
-            if (log.length() > 32 * 1024) log.delete(0, log.length() - 32 * 1024);
-            tvLog.setText(log.toString());
+        addBtn(root, "1. 查找并添加游戏到虚拟空间", v -> addGame());
+        addBtn(root, "2. 启动游戏（自动注入模块）", v -> launchGame());
+        addBtn(root, "参数设置（游戏内实时生效）", v ->
+                startActivity(new Intent(this, SettingsActivity.class)));
+        addBtn(root, "请求悬浮窗权限（游戏内菜单用）", v -> askOverlay());
+        addBtn(root, "备用：重打包安装模式", v -> {
+            Toast.makeText(this, "走旧的 SAF 选 APK 重打包流程", Toast.LENGTH_SHORT).show();
+            startActivity(new Intent(this, RepackActivity.class));
         });
+
+        setContentView(root);
     }
 
-    private void toast(String s) {
-        Toast.makeText(this, s, Toast.LENGTH_SHORT).show();
+    @Override
+    protected void onResume() {
+        super.onResume();
+        refresh();
     }
 
-    private static String lastSeg(Uri u) {
-        String s = u.getLastPathSegment();
-        return s == null ? u.toString() : s;
+    private void refresh() {
+        StringBuilder sb = new StringBuilder();
+        sb.append("虚拟引擎: ").append(Va.installedCount() >= 0 ? "已加载" : "未加载").append('\n');
+        sb.append("虚拟空间内应用数: ").append(Va.installedCount()).append('\n');
+        if (gamePkg != null) {
+            sb.append("目标游戏: ").append(gamePkg).append('\n');
+            sb.append("已加入虚拟空间: ").append(Va.installed(gamePkg) ? "是" : "否");
+        } else {
+            sb.append("目标游戏: 未找到，点上面第 1 步");
+        }
+        status.setText(sb.toString());
+    }
+
+    private void addGame() {
+        if (!findGame()) {
+            status.setText("没找到三角洲行动，请确认游戏已安装（原包不动）");
+            return;
+        }
+        boolean ok = Va.install(gameApk);
+        Toast.makeText(this, ok ? "已加入虚拟空间" : "加入失败，看 logcat: dfmod/va", Toast.LENGTH_LONG).show();
+        refresh();
+    }
+
+    private void launchGame() {
+        if (gamePkg == null) { findGame(); }
+        if (gamePkg == null || !Va.installed(gamePkg)) {
+            Toast.makeText(this, "先执行第 1 步", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        DfBridge.available();
+        Va.launch(gamePkg);
+    }
+
+    private void askOverlay() {
+        if (Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(this)) {
+            startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                    Uri.parse("package:" + getPackageName())));
+        } else {
+            Toast.makeText(this, "悬浮窗权限已开启", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private boolean findGame() {
+        PackageManager pm = getPackageManager();
+        for (ApplicationInfo ai : pm.getInstalledApplications(0)) {
+            if (ai.packageName.equals(getPackageName())) continue;
+            String p = ai.packageName.toLowerCase();
+            for (String h : GAME_HINTS) {
+                if (p.contains(h)) {
+                    gamePkg = ai.packageName;
+                    gameApk = ai.sourceDir;
+                    // split APK：把第一个 split 也带上（VA 只吃单路径，先记日志）
+                    if (ai.splitSourceDirs != null && ai.splitSourceDirs.length > 0) {
+                        android.util.Log.i("dfmod/app", "splits: " + ai.splitSourceDirs[0]);
+                    }
+                    refresh();
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private void addBtn(LinearLayout root, String text, View.OnClickListener l) {
+        Button b = new Button(this);
+        b.setText(text);
+        b.setAllCaps(false);
+        root.addView(b, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
     }
 }

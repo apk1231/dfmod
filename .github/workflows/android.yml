@@ -35,6 +35,16 @@ jobs:
         id: ndk
         run: echo "path=$(ls -d $ANDROID_HOME/ndk/* | sort -V | tail -1)" >> "$GITHUB_OUTPUT"
 
+      # 免重装注入的虚拟引擎：clone asLody/VirtualApp 到 InjectorApp/va，
+      # 用我们自己的现代 gradle 文件替换它 2019 年的那份。
+      - name: Fetch VirtualApp engine
+        run: |
+          git clone --depth 1 https://github.com/asLody/VirtualApp.git InjectorApp/va
+          cp InjectorApp/ci/va-lib.gradle InjectorApp/va/lib/build.gradle
+          # AGP 8 不再接受 manifest 里的 package= 属性（namespace 已在 build.gradle）
+          sed -i 's/ package="[^"]*"//' InjectorApp/va/lib/src/main/AndroidManifest.xml
+          ls InjectorApp/va/lib/src/main
+
       # Compile every translation unit separately so ALL errors land in the
       # log (not just the first file that breaks), then link.
       - name: Build libdfmod.so
@@ -103,23 +113,30 @@ jobs:
 
       # Push the plain-text error log back onto the branch so the local
       # fetch script can pull it (commits tagged [skip ci] never re-run).
+      # Non-fatal: a rejected push must never turn a green build red.
       - name: Publish build log
         if: always()
+        continue-on-error: true
         run: |
+          set +e
           if [ -s build_errors.log ]; then
             git config user.name "dfmod-ci"
             git config user.email "dfmod-ci@users.noreply.github.com"
             cp build_errors.log BUILD_LOG.txt
             git add -f BUILD_LOG.txt
-            git commit -m "ci: build log [skip ci]" && git push origin HEAD:"$GITHUB_REF_NAME"
+            git commit -m "ci: build log [skip ci]" >/dev/null 2>&1
+            git push origin HEAD:"$GITHUB_REF_NAME"  >/dev/null 2>&1
           fi
+          exit 0
 
       - name: Gate
         if: always()
         run: |
           echo "module so : ${{ steps.so.outputs.ok }}"
           echo "injector  : ${{ steps.apk.outputs.ok }}"
+          ls -la dist || true
           if [ "${{ steps.so.outputs.ok }}" != "true" ] || [ "${{ steps.apk.outputs.ok }}" != "true" ]; then
             echo "::error::build problems - see BUILD_LOG.txt (artifact + repo root)"
             exit 1
           fi
+          echo "::notice::build OK - DFModInjector.apk + libdfmod.so in the DFModInjector artifact"

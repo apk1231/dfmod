@@ -1,0 +1,44 @@
+# 现代 AGP 构建文件，CI 在 clone 完 asLody/VirtualApp 后覆盖到 va/lib/build.gradle
+# （上游那份 gradle 文件是 2019 年的，AGP 8.5 直接拒绝）
+apply plugin: 'com.android.library'
+
+android {
+    namespace 'com.lody.virtual'
+    compileSdk 34
+    buildToolsVersion '34.0.0'
+
+    defaultConfig {
+        minSdk 26
+        targetSdk 34
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+
+    // 上游用 aidl 定义 IActivityManager 等桩接口
+    buildFeatures {
+        aidl true
+        buildConfig true
+    }
+}
+
+dependencies {
+    // 上游代码里 android.support.annotation 与 androidx 两种写法都可能出现
+    compileOnly 'com.android.support:support-annotations:28.0.0'
+    implementation 'androidx.annotation:annotation:1.7.1'
+    implementation 'org.lsposed.hiddenapibypass:hiddenapibypass:4.3'
+    compileOnly fileTree(dir: 'libs', include: ['*.jar'])
+}

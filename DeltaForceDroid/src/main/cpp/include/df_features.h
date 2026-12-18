@@ -30,5 +30,6 @@ void misc_install_hooks();
 void menu_init(void* activity);   // JNI 侧调用，传 Activity
 void menu_toggle();
 void menu_tick();
+void menu_boot(void* vm);         // 启动悬浮菜单：等游戏 Activity 出现后挂上去
 
 } // namespace df

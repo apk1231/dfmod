@@ -114,6 +114,9 @@ jint JNI_OnLoad(JavaVM* vm, void*) {
 
     LOG("JNI_OnLoad, tid=%d", (int)df::sys_gettid());
 
+    // 缓存 JavaVM：悬浮菜单线程要 attach 上来调 Java（免重装 = 同进程加载）
+    df::menu_boot(vm);
+
     pthread_t t;
     pthread_create(&t, nullptr, df::init_thread, nullptr);
     pthread_detach(t);

@@ -233,6 +233,7 @@ static void* worker(void*) {
     LOGU("worker start");
     int stall = 0;
     while (g_run) {
+        df_cfg_poll();   // 设置界面改的 dfmod.cfg，mtime 变了才重读
         if (!module_base(DF_MAIN_SO)) { sleep_ms(500); continue; }
 
         if (!g_off.GWorld && !ue_resolve_offsets()) {

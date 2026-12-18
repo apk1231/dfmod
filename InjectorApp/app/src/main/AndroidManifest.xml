@@ -3,9 +3,14 @@
 
     <!-- 安装注入后的 APK -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
-    <!-- SAF 不需要存储权限，这里不加 -->
+    <!-- 虚拟空间 / 游戏内悬浮菜单 -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"
+        tools:ignore="QueryAllPackagesPermission"
+        xmlns:tools="http://schemas.android.com/tools" />
 
     <application
+        android:name=".DfApp"
         android:label="DFMod 注入器"
         android:theme="@android:style/Theme.Material.Light.DarkActionBar"
         android:allowBackup="false"
@@ -31,5 +36,8 @@
                 <data android:mimeType="application/vnd.android.package-archive" />
             </intent-filter>
         </activity>
+
+        <activity android:name=".SettingsActivity" android:exported="false" />
+        <activity android:name=".RepackActivity" android:exported="false" />
     </application>
 </manifest>
