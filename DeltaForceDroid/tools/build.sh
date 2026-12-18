@@ -41,8 +41,8 @@ echo "[*] 编译 libdfmod.so ..."
     -fomit-frame-pointer -ffunction-sections -fdata-sections -fno-ident \
     -DNDEBUG $VKDEF \
     -Wl,--gc-sections -Wl,--build-id=none -Wl,-s \
-    -Wl,--exclude-libs,ALL -Wl,-z,max-page-size=16384 -Wl,--no-soname \
-    -Wl,--version-script=$SRC/dfmod.map \
+    -Wl,--exclude-libs,ALL -Wl,-z,max-page-size=16384 \
+    -Wl,--version-script="$PWD/dfmod.map" \
     -llog -lEGL -lGLESv2 -landroid
 
 echo "[✓] $OUT/libdfmod.so  ($(stat -c%s "$OUT/libdfmod.so" 2>/dev/null || stat -f%z "$OUT/libdfmod.so") 字节)"

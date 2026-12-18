@@ -4,6 +4,7 @@
 #include "sys.h"
 #include <android/log.h>
 #include <pthread.h>
+#include <time.h>
 #include <unistd.h>
 
 #define LOGU(...) __android_log_print(ANDROID_LOG_INFO, "dfmod/ue", __VA_ARGS__)

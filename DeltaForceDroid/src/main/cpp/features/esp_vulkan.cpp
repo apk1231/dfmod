@@ -4,6 +4,8 @@
 #include "sys.h"
 #include <android/log.h>
 #include <cmath>
+#include <dlfcn.h>
+#include <vulkan/vulkan.h>
 
 #define LOGE(...) __android_log_print(ANDROID_LOG_INFO, "dfmod/esp", __VA_ARGS__)
 

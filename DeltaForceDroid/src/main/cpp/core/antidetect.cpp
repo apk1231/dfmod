@@ -43,6 +43,10 @@ struct MapsCtx {
 
 constexpr int kMaxCtx = 32;
 MapsCtx g_ctx[kMaxCtx];
+bool g_ctx_init = [] {
+    for (int i = 0; i < kMaxCtx; ++i) g_ctx[i].fd = -1;
+    return true;
+}();
 
 MapsCtx* ctx_for(int fd) {
     for (int i = 0; i < kMaxCtx; ++i)

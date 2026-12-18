@@ -6,6 +6,7 @@
 #include <elf.h>
 #include <link.h>
 #include <signal.h>
+#include <sys/ucontext.h>
 #include <unistd.h>
 #include <sys/ioctl.h>
 #include <linux/perf_event.h>

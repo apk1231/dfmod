@@ -4,6 +4,7 @@
 #include "sys.h"
 #include <android/log.h>
 #include <cmath>
+#include <dlfcn.h>
 #include <EGL/egl.h>
 #include <GLES2/gl2.h>
 

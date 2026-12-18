@@ -10,8 +10,11 @@ on:
       - dfmod-build
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
-  apk:
+  build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -30,26 +33,93 @@ jobs:
 
       - name: Locate NDK
         id: ndk
-        run: echo "path=$(ls -d $ANDROID_HOME/ndk/* | head -1)" >> "$GITHUB_OUTPUT"
+        run: echo "path=$(ls -d $ANDROID_HOME/ndk/* | sort -V | tail -1)" >> "$GITHUB_OUTPUT"
 
+      # Compile every translation unit separately so ALL errors land in the
+      # log (not just the first file that breaks), then link.
       - name: Build libdfmod.so
-        run: bash DeltaForceDroid/tools/build.sh "${{ steps.ndk.outputs.path }}"
+        id: so
+        run: |
+          set +e
+          NDKP="${{ steps.ndk.outputs.path }}"
+          CXX="$NDKP/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang++"
+          cd DeltaForceDroid
+          mkdir -p out obj
+          : > ../build_errors.log
+          rc=0
+          for f in $(find src/main/cpp -name '*.cpp' | sort); do
+            o="obj/$(echo "$f" | tr '/' '_').o"
+            echo "===== $f =====" >> ../build_errors.log
+            "$CXX" -c "$f" -o "$o" -Isrc/main/cpp/include -std=gnu++20 -O2 \
+              -fvisibility=hidden -fno-exceptions -fno-rtti \
+              -fno-unwind-tables -fno-asynchronous-unwind-tables \
+              -ffunction-sections -fdata-sections -DNDEBUG 2>> ../build_errors.log
+            if [ $? -ne 0 ]; then rc=1; echo "FAIL $f" >> ../build_errors.log; fi
+          done
+          if [ $rc -eq 0 ]; then
+            echo "===== link =====" >> ../build_errors.log
+            "$CXX" -shared -o out/libdfmod.so $(find obj -name '*.o') \
+              -Wl,--gc-sections -Wl,-s -Wl,-z,max-page-size=16384 \
+              -Wl,--version-script="$PWD/dfmod.map" \
+              -llog -lEGL -lGLESv2 -landroid 2>> ../build_errors.log
+            [ -f out/libdfmod.so ] || rc=1
+          fi
+          echo "ok=$([ $rc -eq 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          exit 0
 
       - name: Build injector APK
+        id: apk
         run: |
+          set +e
+          mkdir -p DeltaForceDroid/out
           cd InjectorApp
-          gradle assembleDebug --no-daemon
+          gradle assembleDebug --no-daemon 2>&1 | tail -80 >> ../build_errors.log
+          APK=$(ls app/build/outputs/apk/debug/*.apk 2>/dev/null | head -1)
+          if [ -n "$APK" ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+            echo "path=$APK" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          fi
+          exit 0
 
       - name: Collect artifacts
+        if: always()
         run: |
           mkdir -p dist
-          cp DeltaForceDroid/out/libdfmod.so dist/
-          cp InjectorApp/app/build/outputs/apk/debug/*.apk dist/DFModInjector.apk
+          [ -f DeltaForceDroid/out/libdfmod.so ] && cp DeltaForceDroid/out/libdfmod.so dist/ || true
+          A=$(ls InjectorApp/app/build/outputs/apk/debug/*.apk 2>/dev/null | head -1)
+          [ -n "$A" ] && cp "$A" dist/DFModInjector.apk || true
+          cp build_errors.log dist/BUILD_LOG.txt 2>/dev/null || true
           ls -la dist
 
-      - name: Upload APK
+      - name: Upload
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: DFModInjector
           path: dist/*
-          if-no-files-found: error
+          if-no-files-found: warn
+
+      # Push the plain-text error log back onto the branch so the local
+      # fetch script can pull it (commits tagged [skip ci] never re-run).
+      - name: Publish build log
+        if: always()
+        run: |
+          if [ -s build_errors.log ]; then
+            git config user.name "dfmod-ci"
+            git config user.email "dfmod-ci@users.noreply.github.com"
+            cp build_errors.log BUILD_LOG.txt
+            git add -f BUILD_LOG.txt
+            git commit -m "ci: build log [skip ci]" && git push origin HEAD:"$GITHUB_REF_NAME"
+          fi
+
+      - name: Gate
+        if: always()
+        run: |
+          echo "module so : ${{ steps.so.outputs.ok }}"
+          echo "injector  : ${{ steps.apk.outputs.ok }}"
+          if [ "${{ steps.so.outputs.ok }}" != "true" ] || [ "${{ steps.apk.outputs.ok }}" != "true" ]; then
+            echo "::error::build problems - see BUILD_LOG.txt (artifact + repo root)"
+            exit 1
+          fi

@@ -88,6 +88,9 @@ DF_API void* sys_mmap(void* a, size_t l, int pr, int fl, int fd, long off) {
 DF_API int sys_mprotect(void* a, size_t l, int pr) {
     return (int)svc3(__NR_df_mprotect, (long)a, (long)l, pr);
 }
+DF_API int sys_munmap(void* a, size_t l) {
+    return (int)svc2(__NR_df_munmap, (long)a, (long)l);
+}
 DF_API long sys_ptrace(long r, long p, long a, long d) {
     return svc4(__NR_df_ptrace, r, p, a, d);
 }
