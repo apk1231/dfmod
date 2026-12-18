@@ -1,0 +1,190 @@
+===== src/main/cpp/core/antidetect.cpp =====
+src/main/cpp/core/antidetect.cpp:336:42: error: use of undeclared identifier 'PROT_READ'
+  336 |                                          PROT_READ | PROT_WRITE | PROT_EXEC);
+      |                                          ^~~~~~~~~
+src/main/cpp/core/antidetect.cpp:336:54: error: use of undeclared identifier 'PROT_WRITE'
+  336 |                                          PROT_READ | PROT_WRITE | PROT_EXEC);
+      |                                                      ^~~~~~~~~~
+src/main/cpp/core/antidetect.cpp:336:67: error: use of undeclared identifier 'PROT_EXEC'
+  336 |                                          PROT_READ | PROT_WRITE | PROT_EXEC);
+      |                                                                   ^~~~~~~~~
+src/main/cpp/core/antidetect.cpp:369:5: error: use of undeclared identifier 'scrub_self_strings'
+  369 |     scrub_self_strings();
+      |     ^~~~~~~~~~~~~~~~~~
+src/main/cpp/core/antidetect.cpp:371:30: error: use of undeclared identifier 'solist_unlink_self'
+  371 |     if (g_detect.hideSolist) solist_unlink_self();
+      |                              ^~~~~~~~~~~~~~~~~~
+5 errors generated.
+FAIL src/main/cpp/core/antidetect.cpp
+===== src/main/cpp/core/elfmod.cpp =====
+src/main/cpp/core/elfmod.cpp:184:69: error: use of undeclared identifier 'PROT_READ'
+  184 |             if (nxt) sys_mprotect((void*)(nxt & ~0xFFFULL), 0x1000, PROT_READ | PROT_WRITE);
+      |                                                                     ^~~~~~~~~
+src/main/cpp/core/elfmod.cpp:184:81: error: use of undeclared identifier 'PROT_WRITE'
+  184 |             if (nxt) sys_mprotect((void*)(nxt & ~0xFFFULL), 0x1000, PROT_READ | PROT_WRITE);
+      |                                                                                 ^~~~~~~~~~
+src/main/cpp/core/elfmod.cpp:185:69: error: use of undeclared identifier 'PROT_READ'
+  185 |             if (prv) sys_mprotect((void*)(prv & ~0xFFFULL), 0x1000, PROT_READ | PROT_WRITE);
+      |                                                                     ^~~~~~~~~
+src/main/cpp/core/elfmod.cpp:185:81: error: use of undeclared identifier 'PROT_WRITE'
+  185 |             if (prv) sys_mprotect((void*)(prv & ~0xFFFULL), 0x1000, PROT_READ | PROT_WRITE);
+      |                                                                                 ^~~~~~~~~~
+src/main/cpp/core/elfmod.cpp:237:65: error: use of undeclared identifier 'PROT_READ'
+  237 |         sys_mprotect((void*)((uintptr_t)s & ~0xFFFULL), 0x1000, PROT_READ | PROT_WRITE);
+      |                                                                 ^~~~~~~~~
+src/main/cpp/core/elfmod.cpp:237:77: error: use of undeclared identifier 'PROT_WRITE'
+  237 |         sys_mprotect((void*)((uintptr_t)s & ~0xFFFULL), 0x1000, PROT_READ | PROT_WRITE);
+      |                                                                             ^~~~~~~~~~
+src/main/cpp/core/elfmod.cpp:244:12: error: use of undeclared identifier 'sym_in_module'
+  244 |     return sym_in_module(module, sym);
+      |            ^~~~~~~~~~~~~
+7 errors generated.
+FAIL src/main/cpp/core/elfmod.cpp
+===== src/main/cpp/core/hook.cpp =====
+src/main/cpp/core/hook.cpp:39:47: error: use of undeclared identifier 'PROT_READ'
+   39 |             void* p = sys_mmap(nullptr, want, PROT_READ | PROT_WRITE,
+      |                                               ^~~~~~~~~
+src/main/cpp/core/hook.cpp:39:59: error: use of undeclared identifier 'PROT_WRITE'
+   39 |             void* p = sys_mmap(nullptr, want, PROT_READ | PROT_WRITE,
+      |                                                           ^~~~~~~~~~
+src/main/cpp/core/hook.cpp:40:32: error: use of undeclared identifier 'MAP_PRIVATE'
+   40 |                                MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+      |                                ^~~~~~~~~~~
+src/main/cpp/core/hook.cpp:40:46: error: use of undeclared identifier 'MAP_ANONYMOUS'
+   40 |                                MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+      |                                              ^~~~~~~~~~~~~
+src/main/cpp/core/hook.cpp:41:22: error: use of undeclared identifier 'MAP_FAILED'
+   41 |             if (p == MAP_FAILED) return nullptr;
+      |                      ^~~~~~~~~~
+src/main/cpp/core/hook.cpp:52:37: error: use of undeclared identifier 'PROT_READ'
+   52 |             sys_mprotect(base, cap, PROT_READ | PROT_EXEC);
+      |                                     ^~~~~~~~~
+src/main/cpp/core/hook.cpp:52:49: error: use of undeclared identifier 'PROT_EXEC'
+   52 |             sys_mprotect(base, cap, PROT_READ | PROT_EXEC);
+      |                                                 ^~~~~~~~~
+src/main/cpp/core/hook.cpp:194:37: error: use of undeclared identifier 'PROT_READ'
+  194 |     sys_mprotect((void*)pg, 0x2000, PROT_READ | PROT_WRITE | PROT_EXEC);
+      |                                     ^~~~~~~~~
+src/main/cpp/core/hook.cpp:194:49: error: use of undeclared identifier 'PROT_WRITE'
+  194 |     sys_mprotect((void*)pg, 0x2000, PROT_READ | PROT_WRITE | PROT_EXEC);
+      |                                                 ^~~~~~~~~~
+src/main/cpp/core/hook.cpp:194:62: error: use of undeclared identifier 'PROT_EXEC'
+  194 |     sys_mprotect((void*)pg, 0x2000, PROT_READ | PROT_WRITE | PROT_EXEC);
+      |                                                              ^~~~~~~~~
+src/main/cpp/core/hook.cpp:214:37: error: use of undeclared identifier 'PROT_READ'
+  214 |     sys_mprotect((void*)pg, 0x2000, PROT_READ | PROT_WRITE | PROT_EXEC);
+      |                                     ^~~~~~~~~
+src/main/cpp/core/hook.cpp:214:49: error: use of undeclared identifier 'PROT_WRITE'
+  214 |     sys_mprotect((void*)pg, 0x2000, PROT_READ | PROT_WRITE | PROT_EXEC);
+      |                                                 ^~~~~~~~~~
+src/main/cpp/core/hook.cpp:214:62: error: use of undeclared identifier 'PROT_EXEC'
+  214 |     sys_mprotect((void*)pg, 0x2000, PROT_READ | PROT_WRITE | PROT_EXEC);
+      |                                                              ^~~~~~~~~
+src/main/cpp/core/hook.cpp:320:68: error: use of undeclared identifier 'PROT_READ'
+  320 |         sys_mprotect((void*)((uintptr_t)slot & ~0xFFFULL), 0x1000, PROT_READ | PROT_WRITE);
+      |                                                                    ^~~~~~~~~
+src/main/cpp/core/hook.cpp:320:80: error: use of undeclared identifier 'PROT_WRITE'
+  320 |         sys_mprotect((void*)((uintptr_t)slot & ~0xFFFULL), 0x1000, PROT_READ | PROT_WRITE);
+      |                                                                                ^~~~~~~~~~
+src/main/cpp/core/hook.cpp:372:34: error: use of undeclared identifier 'HW_BREAKPOINT_X'
+  372 |     attr.bp_type = (kind == 0) ? HW_BREAKPOINT_X
+      |                                  ^~~~~~~~~~~~~~~
+src/main/cpp/core/hook.cpp:373:35: error: use of undeclared identifier 'HW_BREAKPOINT_W'
+  373 |                   : (kind == 1) ? HW_BREAKPOINT_W : (HW_BREAKPOINT_W | HW_BREAKPOINT_R);
+      |                                   ^~~~~~~~~~~~~~~
+src/main/cpp/core/hook.cpp:373:54: error: use of undeclared identifier 'HW_BREAKPOINT_W'
+  373 |                   : (kind == 1) ? HW_BREAKPOINT_W : (HW_BREAKPOINT_W | HW_BREAKPOINT_R);
+      |                                                      ^~~~~~~~~~~~~~~
+src/main/cpp/core/hook.cpp:373:72: error: use of undeclared identifier 'HW_BREAKPOINT_R'
+  373 |                   : (kind == 1) ? HW_BREAKPOINT_W : (HW_BREAKPOINT_W | HW_BREAKPOINT_R);
+      |                                                                        ^~~~~~~~~~~~~~~
+19 errors generated.
+FAIL src/main/cpp/core/hook.cpp
+===== src/main/cpp/core/memscan.cpp =====
+===== src/main/cpp/core/shadow.cpp =====
+In file included from src/main/cpp/core/shadow.cpp:1:
+src/main/cpp/include/shadow.h:20:66: error: unknown type name 'ssize_t'; did you mean 'size_t'?
+   20 | bool  shadow_serve(int fd, void* buf, size_t count, long offset, ssize_t* out);
+      |                                                                  ^~~~~~~
+      |                                                                  size_t
+/usr/local/lib/android/sdk/ndk/30.0.16248370/toolchains/llvm/prebuilt/linux-x86_64/lib/clang/21/include/__stddef_size_t.h:18:23: note: 'size_t' declared here
+   18 | typedef __SIZE_TYPE__ size_t;
+      |                       ^
+src/main/cpp/core/shadow.cpp:57:48: error: use of undeclared identifier 'O_RDONLY'
+   57 |     int cfd = (int)sys_openat(-100, cleanPath, O_RDONLY | O_CLOEXEC, 0);
+      |                                                ^~~~~~~~
+src/main/cpp/core/shadow.cpp:57:59: error: use of undeclared identifier 'O_CLOEXEC'
+   57 |     int cfd = (int)sys_openat(-100, cleanPath, O_RDONLY | O_CLOEXEC, 0);
+      |                                                           ^~~~~~~~~
+3 errors generated.
+FAIL src/main/cpp/core/shadow.cpp
+===== src/main/cpp/features/aimbot.cpp =====
+===== src/main/cpp/features/esp_gl.cpp =====
+===== src/main/cpp/features/esp_vulkan.cpp =====
+===== src/main/cpp/features/misc.cpp =====
+===== src/main/cpp/features/recoil.cpp =====
+===== src/main/cpp/main.cpp =====
+===== src/main/cpp/ue/ue.cpp =====
+===== src/main/cpp/ui/menu.cpp =====
+
+Welcome to Gradle 8.7!
+
+Here are the highlights of this release:
+ - Compiling and testing with Java 22
+ - Cacheable Groovy script compilation
+ - New methods in lazy collection properties
+
+For more details see https://docs.gradle.org/8.7/release-notes.html
+
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.7/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :app:checkDebugAarMetadata
+> Task :app:javaPreCompileDebug
+> Task :app:generateDebugResValues
+> Task :app:mapDebugSourceSetPaths
+> Task :app:generateDebugResources
+> Task :app:packageDebugResources
+> Task :app:mergeDebugResources
+> Task :app:createDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksDebug
+> Task :app:parseDebugLocalResources
+
+> Task :app:processDebugMainManifest
+/home/runner/work/dfmod/dfmod/InjectorApp/app/src/main/AndroidManifest.xml:12:9-42 Warning:
+	android:extractNativeLibs should not be specified in this source AndroidManifest.xml file. See https://d.android.com/guide/topics/manifest/application-element#extractNativeLibs for more information.
+The AGP Upgrade Assistant can remove the attribute from the AndroidManifest.xml file and update the build file accordingly. See https://d.android.com/studio/build/agp-upgrade-assistant for more information.
+
+> Task :app:processDebugManifest
+> Task :app:mergeDebugShaders
+> Task :app:processDebugManifestForPackage
+> Task :app:compileDebugShaders NO-SOURCE
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :app:mergeDebugAssets
+> Task :app:compressDebugAssets
+> Task :app:desugarDebugFileDependencies
+> Task :app:processDebugJavaRes NO-SOURCE
+> Task :app:mergeDebugJavaResource
+> Task :app:checkDebugDuplicateClasses
+> Task :app:mergeDebugStartupProfile
+> Task :app:processDebugResources
+> Task :app:mergeExtDexDebug
+> Task :app:compileDebugJavaWithJavac
+> Task :app:dexBuilderDebug
+> Task :app:mergeDebugGlobalSynthetics
+> Task :app:mergeLibDexDebug
+> Task :app:mergeDebugJniLibFolders
+> Task :app:mergeDebugNativeLibs NO-SOURCE
+> Task :app:stripDebugDebugSymbols NO-SOURCE
+> Task :app:mergeProjectDexDebug
+> Task :app:validateSigningDebug
+> Task :app:writeDebugAppMetadata
+> Task :app:writeDebugSigningConfigVersions
+> Task :app:packageDebug
+> Task :app:createDebugApkListingFileRedirect
+> Task :app:assembleDebug
+
+BUILD SUCCESSFUL in 1m 1s
+33 actionable tasks: 33 executed
